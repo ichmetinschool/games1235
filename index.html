@@ -1,331 +1,343 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ZAKI-BAJS</title>
-
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-*{box-sizing:border-box;margin:0;padding:0;font-family:Arial}
-body{background:#0b0b12;color:white;min-height:100vh}
-header{padding:22px 7%;display:flex;justify-content:space-between;
-align-items:center;background:#141421;border-bottom:1px solid #29293d}
+*{box-sizing:border-box;margin:0;padding:0;font-family:Arial,sans-serif}
+body{background:#0b0b12;color:#fff;min-height:100vh}
+header{padding:18px 6%;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:#141421;border-bottom:1px solid #29293d;position:sticky;top:0;z-index:5}
 .logo{color:#c084fc;font-size:25px;font-weight:bold}
-button{border:0;padding:12px 18px;border-radius:8px;
-background:#9333ea;color:white;cursor:pointer;margin:5px}
-button:hover{background:#7e22ce}
-input,textarea{width:100%;padding:13px;margin:9px 0;
-background:#171725;color:white;border:1px solid #38384b;border-radius:8px}
-.container{max-width:1000px;margin:40px auto;padding:20px}
-.hero{text-align:center;padding:65px 20px;background:#171725;border-radius:18px}
-.hero h1{font-size:42px;color:#c084fc;margin-bottom:15px}
-.panel{background:#171725;border:1px solid #303047;padding:22px;
-border-radius:13px;margin-top:22px}
-.hidden{display:none!important}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:15px}
-.stat{background:#242438;padding:22px;border-radius:12px}
-.stat h2{color:#c084fc;margin-top:12px}
-.item{background:#242438;padding:15px;border-radius:9px;margin:12px 0}
-.muted{color:#aaa}
-footer{text-align:center;padding:35px;color:#777}
+button,.button{border:0;padding:11px 16px;border-radius:8px;background:#9333ea;color:#fff;cursor:pointer;margin:4px;font-weight:600}
+button:hover,.button:hover{background:#7e22ce}
+button.secondary{background:#303047}button.danger{background:#b42336}
+button:disabled{opacity:.5;cursor:not-allowed}
+input,textarea{width:100%;padding:12px;margin:8px 0;background:#171725;color:#fff;border:1px solid #38384b;border-radius:8px}
+.container{max-width:1100px;margin:32px auto;padding:18px}
+.hero{text-align:center;padding:58px 20px;background:#171725;border-radius:18px}
+.hero h1{font-size:clamp(32px,6vw,46px);color:#c084fc;margin-bottom:14px}
+.panel{background:#171725;border:1px solid #303047;padding:20px;border-radius:13px;margin-top:20px}
+.hidden{display:none!important}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-top:16px}
+.stat,.item,.game{background:#242438;padding:16px;border-radius:10px}
+.stat h2{color:#c084fc;margin-top:9px}.muted{color:#aaa}.item,.game{margin:10px 0}
+.tabs{display:flex;gap:7px;flex-wrap:wrap;margin:18px 0}
+.tabs button.active{background:#c084fc;color:#171725}
+.game iframe{width:100%;height: min(72vh,720px);border:0;border-radius:10px;background:#fff}
+.game-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.status{padding:10px 12px;border-radius:8px;background:#242438;margin:10px 0;color:#ddd;white-space:pre-wrap}
+small{color:#aaa}footer{text-align:center;padding:30px;color:#777}
+label{display:block;margin-top:8px;color:#ccc}
+hr{border:0;border-top:1px solid #38384b;margin:14px 0}
 </style>
 </head>
-
 <body>
-
 <header>
- <div class="logo" id="brand">ZAKI-BAJS</div>
- <div>
-  <button id="loginButton" onclick="ownerLogin()">Owner Login</button>
-  <button id="logoutButton" class="hidden" onclick="ownerLogout()">Logout</button>
- </div>
+  <div class="logo" id="brand">ZAKI-BAJS</div>
+  <div>
+    <button class="secondary" onclick="showPage('home')">Home</button>
+    <button class="secondary" onclick="showPage('games')">Games</button>
+    <button id="ownerLoginBtn" onclick="openOwnerLogin()">Owner Login</button>
+    <button id="ownerLogoutBtn" class="hidden" onclick="ownerLogout()">Logout</button>
+  </div>
 </header>
 
-<!-- PUBLIC WEBSITE -->
-<main id="publicPage" class="container">
- <section class="hero">
-  <h1 id="publicTitle">ZAKI-BAJS</h1>
-  <p id="publicDescription">Welcome to the official website!</p>
- </section>
+<main class="container">
+  <section id="homePage">
+    <div class="hero">
+      <h1 id="publicTitle">ZAKI-BAJS</h1>
+      <p id="publicDescription">Welcome to the official website!</p>
+      <div style="margin-top:18px"><button onclick="showPage('games')">Play Games</button></div>
+    </div>
+    <section class="panel">
+      <h2>Latest Announcements</h2>
+      <div id="publicAnnouncements" class="muted">Loading announcements...</div>
+    </section>
+  </section>
 
- <section class="panel">
-  <h2>Latest Announcements</h2>
-  <div id="publicAnnouncements">No announcements yet.</div>
- </section>
+  <section id="gamesPage" class="hidden">
+    <h1>Games</h1>
+    <p class="muted">Choose a game to play.</p>
+    <div id="gamesList" class="grid"></div>
+    <section id="gamePlayer" class="panel hidden">
+      <div class="game-actions"><h2 id="playingTitle">Game</h2><button class="secondary" onclick="closeGame()">Close game</button></div>
+      <iframe id="gameFrame" title="Game player" allow="fullscreen; gamepad; autoplay"></iframe>
+      <p class="muted">Game progress saving will be connected when player code accounts are added.</p>
+    </section>
+  </section>
+
+  <section id="adminPage" class="hidden">
+    <h1>OWNER DASHBOARD</h1>
+    <p class="muted">Manage games, announcements and view player activity.</p>
+    <div class="grid">
+      <div class="stat"><p>Registered members</p><h2 id="memberCount">—</h2></div>
+      <div class="stat"><p>Published games</p><h2 id="gameCount">—</h2></div>
+      <div class="stat"><p>Player activity records</p><h2 id="activityCount">—</h2></div>
+    </div>
+
+    <div class="tabs">
+      <button class="active" data-tab="adminGames" onclick="adminTab('adminGames',this)">Games</button>
+      <button data-tab="adminPlayers" onclick="adminTab('adminPlayers',this)">Players</button>
+      <button data-tab="adminNews" onclick="adminTab('adminNews',this)">Announcements</button>
+      <button data-tab="adminSettings" onclick="adminTab('adminSettings',this)">Settings</button>
+    </div>
+
+    <section id="adminGames" class="panel">
+      <h2>Upload a game</h2>
+      <p class="muted">Upload a single HTML game file. It will be stored in the public zaki-games bucket.</p>
+      <label>Game title</label><input id="gameTitle" maxlength="40" placeholder="e.g. Space Waves">
+      <label>HTML file</label><input id="gameFile" type="file" accept=".html,text/html">
+      <button onclick="uploadGame()">Upload game</button>
+      <hr><h2>Published games</h2><div id="adminGamesList"></div>
+    </section>
+
+    <section id="adminPlayers" class="panel hidden">
+      <h2>Player activity</h2>
+      <p class="muted">This shows activity rows written by authenticated players. It will populate once player-code authentication is connected.</p>
+      <button class="secondary" onclick="loadPlayers()">Refresh</button>
+      <div id="playersList"></div>
+      <hr><h2>Send a game effect</h2>
+      <p class="muted">This queues a harmless in-game effect for a selected player. The game must support the command listener before it can react.</p>
+      <label>Player user ID</label><input id="trollUserId" placeholder="Player UUID">
+      <label>Effect</label>
+      <select id="trollCommand"><option value="confetti">Confetti</option><option value="screen_shake">Screen shake</option><option value="invert_colors">Invert colors</option></select>
+      <button onclick="sendTroll()">Queue effect</button>
+    </section>
+
+    <section id="adminNews" class="panel hidden">
+      <h2>Publish announcement</h2>
+      <input id="announcementTitle" maxlength="100" placeholder="Announcement title">
+      <textarea id="announcementContent" rows="4" placeholder="Write announcement..."></textarea>
+      <button onclick="publishAnnouncement()">Publish</button>
+      <div id="adminAnnouncements"></div>
+    </section>
+
+    <section id="adminSettings" class="panel hidden">
+      <h2>Website settings</h2>
+      <p class="muted">These settings are currently stored in this browser. A shared settings table can be added in the next database update.</p>
+      <input id="settingName" maxlength="40" placeholder="Website name">
+      <textarea id="settingDescription" rows="3" placeholder="Website description"></textarea>
+      <button onclick="saveSettings()">Save settings</button>
+      <p id="settingsMessage" class="muted"></p>
+    </section>
+  </section>
+
+  <div id="message" class="status hidden" role="status"></div>
 </main>
-
-<!-- ADMIN DASHBOARD -->
-<section id="adminPage" class="container hidden">
-
- <h1>OWNER DASHBOARD</h1>
- <p class="muted">Welcome to your administration panel.</p>
-
- <div class="grid" style="margin-top:22px">
-  <div class="stat">
-   <p>Total Members</p>
-   <h2 id="memberCount">0</h2>
-  </div>
-
-  <div class="stat">
-   <p>Announcements</p>
-   <h2 id="announcementCount">0</h2>
-  </div>
-
-  <div class="stat">
-   <p>Website Status</p>
-   <h2>ONLINE</h2>
-  </div>
- </div>
-
- <!-- ANNOUNCEMENTS -->
- <div class="panel">
-  <h2>Publish Announcement</h2>
-  <input id="announcementTitle" placeholder="Announcement title">
-  <textarea id="announcementContent" placeholder="Write announcement..."></textarea>
-  <button onclick="publishAnnouncement()">Publish</button>
-  <div id="adminAnnouncements"></div>
- </div>
-
- <!-- MEMBERS -->
- <div class="panel">
-  <h2>Member Management</h2>
-  <input id="memberName" placeholder="New member username">
-  <button onclick="addMember()">Add Member</button>
-  <div id="membersList"></div>
- </div>
-
- <!-- SETTINGS -->
- <div class="panel">
-  <h2>Website Settings</h2>
-  <input id="settingName" placeholder="Website name">
-  <textarea id="settingDescription" placeholder="Website description"></textarea>
-  <button onclick="saveSettings()">Save Settings</button>
-  <p id="settingsMessage"></p>
- </div>
-
-</section>
-
 <footer>ZAKI-BAJS © 2026</footer>
 
 <script>
+const SUPABASE_URL = "https://vwvlmffsyqiumxxgulgf.supabase.co";
+// Publishable key: intended for browser use. Database RLS policies protect the data.
+const SUPABASE_KEY = "sb_publishable_om_apIe9ExPLUQi0FwaNIg_bEiHPM1p";
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-// OWNER ACCESS CODE
-const OWNER_CODE = "ZAKI2026";
+let currentGameUrl = null;
+let activityChannel = null;
+let commandChannel = null;
+let localSettings = JSON.parse(localStorage.getItem("zaki_settings") || '{"name":"ZAKI-BAJS","description":"Welcome to the official website!"}');
 
-// STORAGE
-let users = JSON.parse(localStorage.getItem("zaki_users") || "[]");
-let announcements = JSON.parse(localStorage.getItem("zaki_announcements") || "[]");
-
-let settings = JSON.parse(localStorage.getItem("zaki_settings") || 
-'{"name":"ZAKI-BAJS","description":"Welcome to the official website!"}');
-
-// PAGE NAVIGATION
-function show(id) {
- document.getElementById("publicPage").classList.add("hidden");
- document.getElementById("adminPage").classList.add("hidden");
-
- document.getElementById(id).classList.remove("hidden");
+function message(text, isError=false){
+  const el=document.getElementById("message");
+  el.textContent=text;el.classList.remove("hidden");
+  el.style.border=isError?"1px solid #b42336":"1px solid #38384b";
 }
-
-// OWNER LOGIN
-function ownerLogin() {
- const code = prompt("Enter owner access code:");
-
- if (code === OWNER_CODE) {
-  sessionStorage.setItem("zaki_owner","true");
-  show("adminPage");
-
-  document.getElementById("loginButton").classList.add("hidden");
-  document.getElementById("logoutButton").classList.remove("hidden");
-
-  loadEverything();
-  alert("Welcome, Owner!");
- } else if (code !== null) {
-  alert("Incorrect owner code!");
- }
+function clearMessage(){document.getElementById("message").classList.add("hidden")}
+function showPage(page){
+  ["homePage","gamesPage","adminPage"].forEach(id=>document.getElementById(id).classList.add("hidden"));
+  document.getElementById(page==="home"?"homePage":page==="games"?"gamesPage":"adminPage").classList.remove("hidden");
+  clearMessage();
+  if(page==="games")loadGames();
 }
-
-// OWNER LOGOUT
-function ownerLogout() {
- sessionStorage.removeItem("zaki_owner");
-
- document.getElementById("loginButton").classList.remove("hidden");
- document.getElementById("logoutButton").classList.add("hidden");
-
- show("publicPage");
- renderPublic();
+function adminTab(id,button){
+  ["adminGames","adminPlayers","adminNews","adminSettings"].forEach(x=>document.getElementById(x).classList.add("hidden"));
+  document.getElementById(id).classList.remove("hidden");
+  document.querySelectorAll(".tabs button").forEach(x=>x.classList.remove("active"));
+  button.classList.add("active");
+  if(id==="adminPlayers")loadPlayers();
+  if(id==="adminGames")loadAdminGames();
+  if(id==="adminNews")loadAnnouncements(true);
 }
-
-// CHECK SESSION
-function checkOwner() {
- if (sessionStorage.getItem("zaki_owner") === "true") {
-  document.getElementById("loginButton").classList.add("hidden");
-  document.getElementById("logoutButton").classList.remove("hidden");
-  show("adminPage");
-  loadEverything();
- } else {
-  show("publicPage");
-  renderPublic();
- }
+async function openOwnerLogin(){
+  const email=prompt("Owner email:");
+  if(email===null)return;
+  const password=prompt("Owner password:");
+  if(password===null)return;
+  const {data,error}=await db.auth.signInWithPassword({email,password});
+  if(error){message("Login failed: "+error.message,true);return}
+  const {data:owner,error:ownerError}=await db.from("owner_users").select("user_id").eq("user_id",data.user.id).maybeSingle();
+  // owner_users intentionally has no public read policy; verify through the protected owner function instead.
+  const {data:isOwner,error:rpcError}=await db.rpc("is_owner");
+  if(rpcError || isOwner!==true){
+    await db.auth.signOut();
+    message("This account does not have owner permissions. Check that its UUID was added to owner_users.",true);
+    return;
+  }
+  document.getElementById("ownerLoginBtn").classList.add("hidden");
+  document.getElementById("ownerLogoutBtn").classList.remove("hidden");
+  showPage("admin");await loadDashboard();subscribeRealtime();
+  message("Owner login successful.");
 }
-
-// SAVE DATA
-function saveData() {
- localStorage.setItem("zaki_users",JSON.stringify(users));
- localStorage.setItem("zaki_announcements",JSON.stringify(announcements));
- localStorage.setItem("zaki_settings",JSON.stringify(settings));
+async function ownerLogout(){
+  if(activityChannel)await db.removeChannel(activityChannel);
+  if(commandChannel)await db.removeChannel(commandChannel);
+  await db.auth.signOut();
+  document.getElementById("ownerLoginBtn").classList.remove("hidden");
+  document.getElementById("ownerLogoutBtn").classList.add("hidden");
+  showPage("home");message("Logged out.");
 }
-
-// ANNOUNCEMENTS
-function publishAnnouncement() {
- if(sessionStorage.getItem("zaki_owner") !== "true") return;
-
- const title = document.getElementById("announcementTitle").value.trim();
- const content = document.getElementById("announcementContent").value.trim();
-
- if(!title || !content) {
-  alert("Fill in both fields!");
-  return;
- }
-
- announcements.unshift({title,content});
-
- document.getElementById("announcementTitle").value="";
- document.getElementById("announcementContent").value="";
-
- saveData();
- loadAnnouncements();
+async function loadAnnouncements(admin=false){
+  const {data,error}=await db.from("announcements").select("*").order("created_at",{ascending:false});
+  if(error){if(admin)message("Could not load announcements: "+error.message,true);return}
+  const publicEl=document.getElementById("publicAnnouncements");
+  const adminEl=document.getElementById("adminAnnouncements");
+  publicEl.replaceChildren();if(adminEl)adminEl.replaceChildren();
+  if(!data.length)publicEl.textContent="No announcements yet.";
+  data.forEach(a=>{
+    const item=document.createElement("div");item.className="item";
+    const h=document.createElement("h3");h.textContent=a.title;
+    const p=document.createElement("p");p.textContent=a.content;
+    item.append(h,p);publicEl.append(item);
+    if(adminEl){
+      const copy=item.cloneNode(true);
+      const del=document.createElement("button");del.className="danger";del.textContent="Delete";
+      del.onclick=()=>deleteAnnouncement(a.id);copy.append(del);adminEl.append(copy);
+    }
+  });
 }
-
-function loadAnnouncements() {
- const list = document.getElementById("adminAnnouncements");
- list.replaceChildren();
-
- announcements.forEach((a,index) => {
-  const item = document.createElement("div");
-  item.className="item";
-
-  const title = document.createElement("h3");
-  title.textContent=a.title;
-
-  const content = document.createElement("p");
-  content.textContent=a.content;
-
-  const del = document.createElement("button");
-  del.textContent="Delete";
-  del.onclick=()=>{
-   announcements.splice(index,1);
-   saveData();
-   loadAnnouncements();
-  };
-
-  item.append(title,content,del);
-  list.append(item);
- });
-
- document.getElementById("announcementCount").textContent=announcements.length;
+async function publishAnnouncement(){
+  const title=document.getElementById("announcementTitle").value.trim();
+  const content=document.getElementById("announcementContent").value.trim();
+  if(!title||!content){message("Enter both a title and announcement.",true);return}
+  const {error}=await db.from("announcements").insert({title,content,published:true});
+  if(error){message("Publish failed: "+error.message,true);return}
+  document.getElementById("announcementTitle").value="";
+  document.getElementById("announcementContent").value="";
+  await loadAnnouncements(true);message("Announcement published.");
 }
-
-function renderPublic() {
- document.getElementById("publicTitle").textContent=settings.name;
- document.getElementById("brand").textContent=settings.name;
- document.getElementById("publicDescription").textContent=settings.description;
-
- const list=document.getElementById("publicAnnouncements");
- list.replaceChildren();
-
- if(!announcements.length) {
-  list.textContent="No announcements yet.";
-  return;
- }
-
- announcements.forEach(a=>{
-  const item=document.createElement("div");
-  item.className="item";
-
-  const title=document.createElement("h3");
-  title.textContent=a.title;
-
-  const content=document.createElement("p");
-  content.textContent=a.content;
-
-  item.append(title,content);
-  list.append(item);
- });
+async function deleteAnnouncement(id){
+  if(!confirm("Delete this announcement?"))return;
+  const {error}=await db.from("announcements").delete().eq("id",id);
+  if(error){message("Delete failed: "+error.message,true);return}
+  await loadAnnouncements(true);
 }
-
-// MEMBERS
-function addMember() {
- if(sessionStorage.getItem("zaki_owner") !== "true") return;
-
- const name=document.getElementById("memberName").value.trim();
- if(!name)return;
-
- users.push(name);
- document.getElementById("memberName").value="";
-
- saveData();
- loadMembers();
+async function loadGames(){
+  const {data,error}=await db.from("games").select("*").eq("published",true).order("created_at",{ascending:false});
+  const list=document.getElementById("gamesList");list.replaceChildren();
+  if(error){list.textContent="Could not load games: "+error.message;return}
+  if(!data.length){list.textContent="No games uploaded yet.";return}
+  data.forEach(g=>{
+    const card=document.createElement("div");card.className="game";
+    const title=document.createElement("h3");title.textContent=g.title;
+    const play=document.createElement("button");play.textContent="Play";play.onclick=()=>playGame(g);
+    card.append(title,play);list.append(card);
+  });
 }
-
-function loadMembers() {
- const list=document.getElementById("membersList");
- list.replaceChildren();
-
- users.forEach((user,index)=>{
-  const item=document.createElement("div");
-  item.className="item";
-
-  const name=document.createElement("span");
-  name.textContent=user;
-
-  const del=document.createElement("button");
-  del.textContent="Remove";
-
-  del.onclick=()=>{
-   users.splice(index,1);
-   saveData();
-   loadMembers();
-  };
-
-  item.append(name,del);
-  list.append(item);
- });
-
- document.getElementById("memberCount").textContent=users.length;
+function playGame(game){
+  const url=game.file_path.startsWith("http")?game.file_path:db.storage.from("zaki-games").getPublicUrl(game.file_path).data.publicUrl;
+  currentGameUrl=url;
+  document.getElementById("playingTitle").textContent=game.title;
+  document.getElementById("gameFrame").src=url;
+  document.getElementById("gamePlayer").classList.remove("hidden");
+  document.getElementById("gamePlayer").scrollIntoView({behavior:"smooth"});
 }
-
-// SETTINGS
-function saveSettings() {
- if(sessionStorage.getItem("zaki_owner") !== "true") return;
-
- const name=document.getElementById("settingName").value.trim();
- const description=document.getElementById("settingDescription").value.trim();
-
- if(!name)return alert("Enter a website name.");
-
- settings={name,description};
-
- saveData();
- renderPublic();
-
- document.getElementById("settingsMessage").textContent="Settings saved!";
+function closeGame(){document.getElementById("gameFrame").src="about:blank";document.getElementById("gamePlayer").classList.add("hidden")}
+async function uploadGame(){
+  const title=document.getElementById("gameTitle").value.trim();
+  const file=document.getElementById("gameFile").files[0];
+  if(!title||!file){message("Enter a title and choose an HTML file.",true);return}
+  if(!file.name.toLowerCase().endsWith(".html")){message("Please upload an .html file.",true);return}
+  const safeName=file.name.toLowerCase().replace(/[^a-z0-9._-]/g,"-");
+  const path=crypto.randomUUID()+"-"+safeName;
+  const {error:uploadError}=await db.storage.from("zaki-games").upload(path,file,{contentType:"text/html",upsert:false});
+  if(uploadError){message("Upload failed: "+uploadError.message,true);return}
+  const {error:rowError}=await db.from("games").insert({title,file_path:path,published:true});
+  if(rowError){message("File uploaded, but game record failed: "+rowError.message,true);return}
+  document.getElementById("gameTitle").value="";document.getElementById("gameFile").value="";
+  message("Game uploaded successfully.");await loadAdminGames();await loadGames();await loadDashboard();
 }
-
-// LOAD EVERYTHING
-function loadEverything() {
- document.getElementById("settingName").value=settings.name;
- document.getElementById("settingDescription").value=settings.description;
-
- loadAnnouncements();
- loadMembers();
- renderPublic();
+async function loadAdminGames(){
+  const {data,error}=await db.from("games").select("*").order("created_at",{ascending:false});
+  const list=document.getElementById("adminGamesList");list.replaceChildren();
+  if(error){list.textContent=error.message;return}
+  data.forEach(g=>{
+    const row=document.createElement("div");row.className="item";
+    const name=document.createElement("strong");name.textContent=g.title+" ";
+    const state=document.createElement("small");state.textContent=g.published?"Published":"Hidden";
+    const toggle=document.createElement("button");toggle.className="secondary";toggle.textContent=g.published?"Hide":"Publish";
+    toggle.onclick=async()=>{const {error}=await db.from("games").update({published:!g.published}).eq("id",g.id);if(error)message(error.message,true);else{await loadAdminGames();await loadGames()}};
+    const del=document.createElement("button");del.className="danger";del.textContent="Delete";
+    del.onclick=async()=>{if(!confirm("Delete "+g.title+"?"))return;const {error}=await db.from("games").delete().eq("id",g.id);if(error)message(error.message,true);else{await db.storage.from("zaki-games").remove([g.file_path]);await loadAdminGames();await loadGames();await loadDashboard()}};
+    row.append(name,state,toggle,del);list.append(row);
+  });
 }
-
-// START
-checkOwner();
-
+async function loadPlayers(){
+  const list=document.getElementById("playersList");list.textContent="Loading...";
+  const {data,error}=await db.from("player_activity").select("user_id,game_id,status,last_seen,games(title)").order("last_seen",{ascending:false}).limit(100);
+  if(error){list.textContent="Could not load activity: "+error.message;return}
+  list.replaceChildren();
+  if(!data.length){list.textContent="No player activity yet.";return}
+  data.forEach(p=>{
+    const row=document.createElement("div");row.className="item";
+    const title=document.createElement("strong");title.textContent=p.user_id;
+    const details=document.createElement("p");details.textContent="Status: "+p.status+" · Game: "+(p.games?.title||"Not playing")+" · Last seen: "+new Date(p.last_seen).toLocaleString();
+    const choose=document.createElement("button");choose.textContent="Select for effect";choose.onclick=()=>document.getElementById("trollUserId").value=p.user_id;
+    row.append(title,details,choose);list.append(row);
+  });
+}
+async function sendTroll(){
+  const user_id=document.getElementById("trollUserId").value.trim();
+  const command=document.getElementById("trollCommand").value;
+  if(!user_id){message("Choose a player first.",true);return}
+  const {error}=await db.from("troll_commands").insert({user_id,command,payload:{}});
+  if(error){message("Could not queue effect: "+error.message,true);return}
+  message("Effect queued. It will work once the game command listener is installed.");
+}
+async function loadDashboard(){
+  const [profiles,games,activity]=await Promise.all([
+    db.from("profiles").select("id",{count:"exact",head:true}),
+    db.from("games").select("id",{count:"exact",head:true}),
+    db.from("player_activity").select("user_id",{count:"exact",head:true})
+  ]);
+  document.getElementById("memberCount").textContent=profiles.error?"—":profiles.count;
+  document.getElementById("gameCount").textContent=games.error?"—":games.count;
+  document.getElementById("activityCount").textContent=activity.error?"—":activity.count;
+  await loadAdminGames();await loadAnnouncements(true);
+}
+function subscribeRealtime(){
+  if(activityChannel)db.removeChannel(activityChannel);
+  if(commandChannel)db.removeChannel(commandChannel);
+  activityChannel=db.channel("owner-activity").on("postgres_changes",{event:"*",schema:"public",table:"player_activity"},()=>{loadPlayers();loadDashboard()}).subscribe();
+  commandChannel=db.channel("owner-commands").on("postgres_changes",{event:"*",schema:"public",table:"troll_commands"},()=>{}).subscribe();
+}
+function renderSettings(){
+  document.getElementById("publicTitle").textContent=localSettings.name;
+  document.getElementById("brand").textContent=localSettings.name;
+  document.getElementById("publicDescription").textContent=localSettings.description;
+  document.getElementById("settingName").value=localSettings.name;
+  document.getElementById("settingDescription").value=localSettings.description;
+}
+function saveSettings(){
+  const name=document.getElementById("settingName").value.trim();
+  const description=document.getElementById("settingDescription").value.trim();
+  if(!name){message("Enter a website name.",true);return}
+  localSettings={name,description};localStorage.setItem("zaki_settings",JSON.stringify(localSettings));renderSettings();
+  document.getElementById("settingsMessage").textContent="Saved in this browser. Shared settings will be added next.";
+}
+async function start(){
+  renderSettings();await loadAnnouncements();await loadGames();
+  const {data:{session}}=await db.auth.getSession();
+  if(session){
+    const {data:isOwner}=await db.rpc("is_owner");
+    if(isOwner===true){
+      document.getElementById("ownerLoginBtn").classList.add("hidden");
+      document.getElementById("ownerLogoutBtn").classList.remove("hidden");
+      showPage("admin");await loadDashboard();subscribeRealtime();
+    }
+  }
+}
+start();
 </script>
 </body>
 </html>
