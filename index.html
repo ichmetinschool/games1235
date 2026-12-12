@@ -3,385 +3,329 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ZAKI-BAJS | Admin Panel</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZAKI-BAJS</title>
 
 <style>
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-    font-family: Arial, sans-serif;
-}
-
-body {
-    background: #0b0b12;
-    color: white;
-}
-
-.sidebar {
-    width: 250px;
-    height: 100vh;
-    background: #12121d;
-    position: fixed;
-    padding: 25px;
-    border-right: 1px solid #252536;
-}
-
-.logo {
-    font-size: 25px;
-    font-weight: bold;
-    color: #a855f7;
-    margin-bottom: 45px;
-}
-
-.sidebar a {
-    display: block;
-    padding: 14px;
-    margin: 8px 0;
-    color: #aaa;
-    text-decoration: none;
-    border-radius: 9px;
-    cursor: pointer;
-}
-
-.sidebar a:hover,
-.sidebar a.active {
-    background: #7029bd;
-    color: white;
-}
-
-.main {
-    margin-left: 250px;
-    padding: 35px;
-}
-
-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 35px;
-    gap: 15px;
-}
-
-header h1 {
-    font-size: 28px;
-}
-
-.owner {
-    background: #7029bd;
-    padding: 10px 18px;
-    border-radius: 20px;
-}
-
-.cards {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-    gap: 20px;
-}
-
-.card {
-    background: #171725;
-    padding: 25px;
-    border-radius: 15px;
-    border: 1px solid #29293d;
-}
-
-.card h3 {
-    color: #aaa;
-    font-size: 14px;
-}
-
-.card h2 {
-    margin-top: 15px;
-    font-size: 30px;
-    color: #c084fc;
-}
-
-.section {
-    margin-top: 35px;
-    background: #171725;
-    padding: 25px;
-    border-radius: 15px;
-}
-
-.section h2 {
-    margin-bottom: 20px;
-}
-
-button {
-    background: #9333ea;
-    color: white;
-    padding: 11px 18px;
-    border: none;
-    border-radius: 8px;
-    cursor: pointer;
-    margin-top: 12px;
-}
-
-button:hover {
-    background: #7e22ce;
-}
-
-input, textarea {
-    width: 100%;
-    padding: 13px;
-    margin: 10px 0;
-    border-radius: 8px;
-    border: 1px solid #38384b;
-    background: #0b0b12;
-    color: white;
-}
-
-.item {
-    background: #222235;
-    padding: 15px;
-    border-radius: 8px;
-    margin: 10px 0;
-}
-
-.page {
-    display: none;
-}
-
-.page.active {
-    display: block;
-}
-
-@media(max-width:700px) {
-    .sidebar {
-        width: 100%;
-        height: auto;
-        position: relative;
-        display: flex;
-        flex-wrap: wrap;
-        gap: 5px;
-        padding: 15px;
-    }
-
-    .logo {
-        width: 100%;
-        margin-bottom: 10px;
-    }
-
-    .sidebar a {
-        padding: 10px;
-        font-size: 13px;
-    }
-
-    .main {
-        margin-left: 0;
-        padding: 20px;
-    }
-}
+*{box-sizing:border-box;margin:0;padding:0;font-family:Arial}
+body{background:#0b0b12;color:white;min-height:100vh}
+header{padding:22px 7%;display:flex;justify-content:space-between;
+align-items:center;background:#141421;border-bottom:1px solid #29293d}
+.logo{color:#c084fc;font-size:25px;font-weight:bold}
+button{border:0;padding:12px 18px;border-radius:8px;
+background:#9333ea;color:white;cursor:pointer;margin:5px}
+button:hover{background:#7e22ce}
+input,textarea{width:100%;padding:13px;margin:9px 0;
+background:#171725;color:white;border:1px solid #38384b;border-radius:8px}
+.container{max-width:1000px;margin:40px auto;padding:20px}
+.hero{text-align:center;padding:65px 20px;background:#171725;border-radius:18px}
+.hero h1{font-size:42px;color:#c084fc;margin-bottom:15px}
+.panel{background:#171725;border:1px solid #303047;padding:22px;
+border-radius:13px;margin-top:22px}
+.hidden{display:none!important}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:15px}
+.stat{background:#242438;padding:22px;border-radius:12px}
+.stat h2{color:#c084fc;margin-top:12px}
+.item{background:#242438;padding:15px;border-radius:9px;margin:12px 0}
+.muted{color:#aaa}
+footer{text-align:center;padding:35px;color:#777}
 </style>
 </head>
 
 <body>
 
-<aside class="sidebar">
-    <div class="logo">ZAKI-BAJS</div>
-
-    <a class="active" onclick="showPage('dashboard',this)">Dashboard</a>
-    <a onclick="showPage('users',this)">Users</a>
-    <a onclick="showPage('announcements',this)">Announcements</a>
-    <a onclick="showPage('settings',this)">Settings</a>
-</aside>
-
-<main class="main">
-
 <header>
-    <h1 id="pageTitle">Dashboard</h1>
-    <div class="owner">OWNER / ADMIN</div>
+ <div class="logo" id="brand">ZAKI-BAJS</div>
+ <div>
+  <button id="loginButton" onclick="ownerLogin()">Owner Login</button>
+  <button id="logoutButton" class="hidden" onclick="ownerLogout()">Logout</button>
+ </div>
 </header>
 
-<!-- DASHBOARD -->
-<div id="dashboard" class="page active">
+<!-- PUBLIC WEBSITE -->
+<main id="publicPage" class="container">
+ <section class="hero">
+  <h1 id="publicTitle">ZAKI-BAJS</h1>
+  <p id="publicDescription">Welcome to the official website!</p>
+ </section>
 
-    <div class="cards">
-        <div class="card">
-            <h3>Total Users</h3>
-            <h2 id="userCount">0</h2>
-        </div>
-
-        <div class="card">
-            <h3>Announcements</h3>
-            <h2 id="announcementCount">0</h2>
-        </div>
-
-        <div class="card">
-            <h3>Website Status</h3>
-            <h2>ONLINE</h2>
-        </div>
-
-        <div class="card">
-            <h3>Admin Status</h3>
-            <h2>ACTIVE</h2>
-        </div>
-    </div>
-
-    <div class="section">
-        <h2>Welcome to ZAKI-BAJS</h2>
-        <p>Manage your website from your personal administration panel.</p>
-    </div>
-
-</div>
-
-<!-- USERS -->
-<div id="users" class="page">
-    <div class="section">
-        <h2>User Management</h2>
-        <p>Manage users registered on your website.</p>
-
-        <input id="newUser" placeholder="Enter username">
-        <button onclick="addUser()">Add User</button>
-
-        <div id="userList"></div>
-    </div>
-</div>
-
-<!-- ANNOUNCEMENTS -->
-<div id="announcements" class="page">
-    <div class="section">
-        <h2>Announcements</h2>
-
-        <input id="announcementTitle" placeholder="Announcement title">
-        <textarea id="announcementText" placeholder="Write announcement..."></textarea>
-
-        <button onclick="addAnnouncement()">Publish Announcement</button>
-
-        <div id="announcementList"></div>
-    </div>
-</div>
-
-<!-- SETTINGS -->
-<div id="settings" class="page">
-    <div class="section">
-        <h2>Website Settings</h2>
-
-        <label>Website Name</label>
-        <input id="siteName" value="ZAKI-BAJS">
-
-        <label>Website Description</label>
-        <textarea id="siteDescription">Welcome to ZAKI-BAJS!</textarea>
-
-        <button onclick="saveSettings()">Save Settings</button>
-
-        <p id="saveMessage"></p>
-    </div>
-</div>
-
+ <section class="panel">
+  <h2>Latest Announcements</h2>
+  <div id="publicAnnouncements">No announcements yet.</div>
+ </section>
 </main>
 
+<!-- ADMIN DASHBOARD -->
+<section id="adminPage" class="container hidden">
+
+ <h1>OWNER DASHBOARD</h1>
+ <p class="muted">Welcome to your administration panel.</p>
+
+ <div class="grid" style="margin-top:22px">
+  <div class="stat">
+   <p>Total Members</p>
+   <h2 id="memberCount">0</h2>
+  </div>
+
+  <div class="stat">
+   <p>Announcements</p>
+   <h2 id="announcementCount">0</h2>
+  </div>
+
+  <div class="stat">
+   <p>Website Status</p>
+   <h2>ONLINE</h2>
+  </div>
+ </div>
+
+ <!-- ANNOUNCEMENTS -->
+ <div class="panel">
+  <h2>Publish Announcement</h2>
+  <input id="announcementTitle" placeholder="Announcement title">
+  <textarea id="announcementContent" placeholder="Write announcement..."></textarea>
+  <button onclick="publishAnnouncement()">Publish</button>
+  <div id="adminAnnouncements"></div>
+ </div>
+
+ <!-- MEMBERS -->
+ <div class="panel">
+  <h2>Member Management</h2>
+  <input id="memberName" placeholder="New member username">
+  <button onclick="addMember()">Add Member</button>
+  <div id="membersList"></div>
+ </div>
+
+ <!-- SETTINGS -->
+ <div class="panel">
+  <h2>Website Settings</h2>
+  <input id="settingName" placeholder="Website name">
+  <textarea id="settingDescription" placeholder="Website description"></textarea>
+  <button onclick="saveSettings()">Save Settings</button>
+  <p id="settingsMessage"></p>
+ </div>
+
+</section>
+
+<footer>ZAKI-BAJS © 2026</footer>
+
 <script>
-let users = [];
-let announcements = [];
 
-function showPage(page, element) {
-    document.querySelectorAll('.page').forEach(p => {
-        p.classList.remove('active');
-    });
+// OWNER ACCESS CODE
+const OWNER_CODE = "ZAKI2026";
 
-    document.querySelectorAll('.sidebar a').forEach(a => {
-        a.classList.remove('active');
-    });
+// STORAGE
+let users = JSON.parse(localStorage.getItem("zaki_users") || "[]");
+let announcements = JSON.parse(localStorage.getItem("zaki_announcements") || "[]");
 
-    document.getElementById(page).classList.add('active');
-    element.classList.add('active');
+let settings = JSON.parse(localStorage.getItem("zaki_settings") || 
+'{"name":"ZAKI-BAJS","description":"Welcome to the official website!"}');
 
-    document.getElementById('pageTitle').textContent =
-        page.charAt(0).toUpperCase() + page.slice(1);
+// PAGE NAVIGATION
+function show(id) {
+ document.getElementById("publicPage").classList.add("hidden");
+ document.getElementById("adminPage").classList.add("hidden");
+
+ document.getElementById(id).classList.remove("hidden");
 }
 
-function addUser() {
-    const input = document.getElementById('newUser');
-    const name = input.value.trim();
+// OWNER LOGIN
+function ownerLogin() {
+ const code = prompt("Enter owner access code:");
 
-    if (!name) return;
+ if (code === OWNER_CODE) {
+  sessionStorage.setItem("zaki_owner","true");
+  show("adminPage");
 
-    users.push(name);
-    input.value = '';
-    renderUsers();
+  document.getElementById("loginButton").classList.add("hidden");
+  document.getElementById("logoutButton").classList.remove("hidden");
+
+  loadEverything();
+  alert("Welcome, Owner!");
+ } else if (code !== null) {
+  alert("Incorrect owner code!");
+ }
 }
 
-function renderUsers() {
-    document.getElementById('userList').innerHTML = '';
+// OWNER LOGOUT
+function ownerLogout() {
+ sessionStorage.removeItem("zaki_owner");
 
-    users.forEach((user, index) => {
-        const div = document.createElement('div');
-        div.className = 'item';
+ document.getElementById("loginButton").classList.remove("hidden");
+ document.getElementById("logoutButton").classList.add("hidden");
 
-        const name = document.createElement('span');
-        name.textContent = user + ' ';
-
-        const remove = document.createElement('button');
-        remove.textContent = 'Remove';
-        remove.onclick = () => {
-            users.splice(index, 1);
-            renderUsers();
-        };
-
-        div.append(name, remove);
-        document.getElementById('userList').appendChild(div);
-    });
-
-    document.getElementById('userCount').textContent = users.length;
+ show("publicPage");
+ renderPublic();
 }
 
-function addAnnouncement() {
-    const title = document.getElementById('announcementTitle').value.trim();
-    const text = document.getElementById('announcementText').value.trim();
-
-    if (!title || !text) return;
-
-    announcements.push({title, text});
-
-    document.getElementById('announcementTitle').value = '';
-    document.getElementById('announcementText').value = '';
-
-    renderAnnouncements();
+// CHECK SESSION
+function checkOwner() {
+ if (sessionStorage.getItem("zaki_owner") === "true") {
+  document.getElementById("loginButton").classList.add("hidden");
+  document.getElementById("logoutButton").classList.remove("hidden");
+  show("adminPage");
+  loadEverything();
+ } else {
+  show("publicPage");
+  renderPublic();
+ }
 }
 
-function renderAnnouncements() {
-    const list = document.getElementById('announcementList');
-    list.innerHTML = '';
-
-    announcements.forEach((announcement, index) => {
-        const div = document.createElement('div');
-        div.className = 'item';
-
-        const heading = document.createElement('h3');
-        heading.textContent = announcement.title;
-
-        const paragraph = document.createElement('p');
-        paragraph.textContent = announcement.text;
-
-        const remove = document.createElement('button');
-        remove.textContent = 'Delete';
-        remove.onclick = () => {
-            announcements.splice(index, 1);
-            renderAnnouncements();
-        };
-
-        div.append(heading, paragraph, remove);
-        list.appendChild(div);
-    });
-
-    document.getElementById('announcementCount').textContent =
-        announcements.length;
+// SAVE DATA
+function saveData() {
+ localStorage.setItem("zaki_users",JSON.stringify(users));
+ localStorage.setItem("zaki_announcements",JSON.stringify(announcements));
+ localStorage.setItem("zaki_settings",JSON.stringify(settings));
 }
 
+// ANNOUNCEMENTS
+function publishAnnouncement() {
+ if(sessionStorage.getItem("zaki_owner") !== "true") return;
+
+ const title = document.getElementById("announcementTitle").value.trim();
+ const content = document.getElementById("announcementContent").value.trim();
+
+ if(!title || !content) {
+  alert("Fill in both fields!");
+  return;
+ }
+
+ announcements.unshift({title,content});
+
+ document.getElementById("announcementTitle").value="";
+ document.getElementById("announcementContent").value="";
+
+ saveData();
+ loadAnnouncements();
+}
+
+function loadAnnouncements() {
+ const list = document.getElementById("adminAnnouncements");
+ list.replaceChildren();
+
+ announcements.forEach((a,index) => {
+  const item = document.createElement("div");
+  item.className="item";
+
+  const title = document.createElement("h3");
+  title.textContent=a.title;
+
+  const content = document.createElement("p");
+  content.textContent=a.content;
+
+  const del = document.createElement("button");
+  del.textContent="Delete";
+  del.onclick=()=>{
+   announcements.splice(index,1);
+   saveData();
+   loadAnnouncements();
+  };
+
+  item.append(title,content,del);
+  list.append(item);
+ });
+
+ document.getElementById("announcementCount").textContent=announcements.length;
+}
+
+function renderPublic() {
+ document.getElementById("publicTitle").textContent=settings.name;
+ document.getElementById("brand").textContent=settings.name;
+ document.getElementById("publicDescription").textContent=settings.description;
+
+ const list=document.getElementById("publicAnnouncements");
+ list.replaceChildren();
+
+ if(!announcements.length) {
+  list.textContent="No announcements yet.";
+  return;
+ }
+
+ announcements.forEach(a=>{
+  const item=document.createElement("div");
+  item.className="item";
+
+  const title=document.createElement("h3");
+  title.textContent=a.title;
+
+  const content=document.createElement("p");
+  content.textContent=a.content;
+
+  item.append(title,content);
+  list.append(item);
+ });
+}
+
+// MEMBERS
+function addMember() {
+ if(sessionStorage.getItem("zaki_owner") !== "true") return;
+
+ const name=document.getElementById("memberName").value.trim();
+ if(!name)return;
+
+ users.push(name);
+ document.getElementById("memberName").value="";
+
+ saveData();
+ loadMembers();
+}
+
+function loadMembers() {
+ const list=document.getElementById("membersList");
+ list.replaceChildren();
+
+ users.forEach((user,index)=>{
+  const item=document.createElement("div");
+  item.className="item";
+
+  const name=document.createElement("span");
+  name.textContent=user;
+
+  const del=document.createElement("button");
+  del.textContent="Remove";
+
+  del.onclick=()=>{
+   users.splice(index,1);
+   saveData();
+   loadMembers();
+  };
+
+  item.append(name,del);
+  list.append(item);
+ });
+
+ document.getElementById("memberCount").textContent=users.length;
+}
+
+// SETTINGS
 function saveSettings() {
-    const name = document.getElementById('siteName').value;
-    const description = document.getElementById('siteDescription').value;
+ if(sessionStorage.getItem("zaki_owner") !== "true") return;
 
-    document.querySelector('.logo').textContent = name;
+ const name=document.getElementById("settingName").value.trim();
+ const description=document.getElementById("settingDescription").value.trim();
 
-    document.getElementById('saveMessage').textContent =
-        'Settings updated!';
+ if(!name)return alert("Enter a website name.");
+
+ settings={name,description};
+
+ saveData();
+ renderPublic();
+
+ document.getElementById("settingsMessage").textContent="Settings saved!";
 }
-</script>
 
+// LOAD EVERYTHING
+function loadEverything() {
+ document.getElementById("settingName").value=settings.name;
+ document.getElementById("settingDescription").value=settings.description;
+
+ loadAnnouncements();
+ loadMembers();
+ renderPublic();
+}
+
+// START
+checkOwner();
+
+</script>
 </body>
 </html>
-
