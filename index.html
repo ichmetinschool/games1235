@@ -1,6 +1,387 @@
-<doctype>
 
-        
-<h1>zaki loves yahya</h1>
-<p1>zaki zaki zaki is gay</p1>
-</doctype>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZAKI-BAJS | Admin Panel</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: Arial, sans-serif;
+}
+
+body {
+    background: #0b0b12;
+    color: white;
+}
+
+.sidebar {
+    width: 250px;
+    height: 100vh;
+    background: #12121d;
+    position: fixed;
+    padding: 25px;
+    border-right: 1px solid #252536;
+}
+
+.logo {
+    font-size: 25px;
+    font-weight: bold;
+    color: #a855f7;
+    margin-bottom: 45px;
+}
+
+.sidebar a {
+    display: block;
+    padding: 14px;
+    margin: 8px 0;
+    color: #aaa;
+    text-decoration: none;
+    border-radius: 9px;
+    cursor: pointer;
+}
+
+.sidebar a:hover,
+.sidebar a.active {
+    background: #7029bd;
+    color: white;
+}
+
+.main {
+    margin-left: 250px;
+    padding: 35px;
+}
+
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 35px;
+    gap: 15px;
+}
+
+header h1 {
+    font-size: 28px;
+}
+
+.owner {
+    background: #7029bd;
+    padding: 10px 18px;
+    border-radius: 20px;
+}
+
+.cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 20px;
+}
+
+.card {
+    background: #171725;
+    padding: 25px;
+    border-radius: 15px;
+    border: 1px solid #29293d;
+}
+
+.card h3 {
+    color: #aaa;
+    font-size: 14px;
+}
+
+.card h2 {
+    margin-top: 15px;
+    font-size: 30px;
+    color: #c084fc;
+}
+
+.section {
+    margin-top: 35px;
+    background: #171725;
+    padding: 25px;
+    border-radius: 15px;
+}
+
+.section h2 {
+    margin-bottom: 20px;
+}
+
+button {
+    background: #9333ea;
+    color: white;
+    padding: 11px 18px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    margin-top: 12px;
+}
+
+button:hover {
+    background: #7e22ce;
+}
+
+input, textarea {
+    width: 100%;
+    padding: 13px;
+    margin: 10px 0;
+    border-radius: 8px;
+    border: 1px solid #38384b;
+    background: #0b0b12;
+    color: white;
+}
+
+.item {
+    background: #222235;
+    padding: 15px;
+    border-radius: 8px;
+    margin: 10px 0;
+}
+
+.page {
+    display: none;
+}
+
+.page.active {
+    display: block;
+}
+
+@media(max-width:700px) {
+    .sidebar {
+        width: 100%;
+        height: auto;
+        position: relative;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        padding: 15px;
+    }
+
+    .logo {
+        width: 100%;
+        margin-bottom: 10px;
+    }
+
+    .sidebar a {
+        padding: 10px;
+        font-size: 13px;
+    }
+
+    .main {
+        margin-left: 0;
+        padding: 20px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<aside class="sidebar">
+    <div class="logo">ZAKI-BAJS</div>
+
+    <a class="active" onclick="showPage('dashboard',this)">Dashboard</a>
+    <a onclick="showPage('users',this)">Users</a>
+    <a onclick="showPage('announcements',this)">Announcements</a>
+    <a onclick="showPage('settings',this)">Settings</a>
+</aside>
+
+<main class="main">
+
+<header>
+    <h1 id="pageTitle">Dashboard</h1>
+    <div class="owner">OWNER / ADMIN</div>
+</header>
+
+<!-- DASHBOARD -->
+<div id="dashboard" class="page active">
+
+    <div class="cards">
+        <div class="card">
+            <h3>Total Users</h3>
+            <h2 id="userCount">0</h2>
+        </div>
+
+        <div class="card">
+            <h3>Announcements</h3>
+            <h2 id="announcementCount">0</h2>
+        </div>
+
+        <div class="card">
+            <h3>Website Status</h3>
+            <h2>ONLINE</h2>
+        </div>
+
+        <div class="card">
+            <h3>Admin Status</h3>
+            <h2>ACTIVE</h2>
+        </div>
+    </div>
+
+    <div class="section">
+        <h2>Welcome to ZAKI-BAJS</h2>
+        <p>Manage your website from your personal administration panel.</p>
+    </div>
+
+</div>
+
+<!-- USERS -->
+<div id="users" class="page">
+    <div class="section">
+        <h2>User Management</h2>
+        <p>Manage users registered on your website.</p>
+
+        <input id="newUser" placeholder="Enter username">
+        <button onclick="addUser()">Add User</button>
+
+        <div id="userList"></div>
+    </div>
+</div>
+
+<!-- ANNOUNCEMENTS -->
+<div id="announcements" class="page">
+    <div class="section">
+        <h2>Announcements</h2>
+
+        <input id="announcementTitle" placeholder="Announcement title">
+        <textarea id="announcementText" placeholder="Write announcement..."></textarea>
+
+        <button onclick="addAnnouncement()">Publish Announcement</button>
+
+        <div id="announcementList"></div>
+    </div>
+</div>
+
+<!-- SETTINGS -->
+<div id="settings" class="page">
+    <div class="section">
+        <h2>Website Settings</h2>
+
+        <label>Website Name</label>
+        <input id="siteName" value="ZAKI-BAJS">
+
+        <label>Website Description</label>
+        <textarea id="siteDescription">Welcome to ZAKI-BAJS!</textarea>
+
+        <button onclick="saveSettings()">Save Settings</button>
+
+        <p id="saveMessage"></p>
+    </div>
+</div>
+
+</main>
+
+<script>
+let users = [];
+let announcements = [];
+
+function showPage(page, element) {
+    document.querySelectorAll('.page').forEach(p => {
+        p.classList.remove('active');
+    });
+
+    document.querySelectorAll('.sidebar a').forEach(a => {
+        a.classList.remove('active');
+    });
+
+    document.getElementById(page).classList.add('active');
+    element.classList.add('active');
+
+    document.getElementById('pageTitle').textContent =
+        page.charAt(0).toUpperCase() + page.slice(1);
+}
+
+function addUser() {
+    const input = document.getElementById('newUser');
+    const name = input.value.trim();
+
+    if (!name) return;
+
+    users.push(name);
+    input.value = '';
+    renderUsers();
+}
+
+function renderUsers() {
+    document.getElementById('userList').innerHTML = '';
+
+    users.forEach((user, index) => {
+        const div = document.createElement('div');
+        div.className = 'item';
+
+        const name = document.createElement('span');
+        name.textContent = user + ' ';
+
+        const remove = document.createElement('button');
+        remove.textContent = 'Remove';
+        remove.onclick = () => {
+            users.splice(index, 1);
+            renderUsers();
+        };
+
+        div.append(name, remove);
+        document.getElementById('userList').appendChild(div);
+    });
+
+    document.getElementById('userCount').textContent = users.length;
+}
+
+function addAnnouncement() {
+    const title = document.getElementById('announcementTitle').value.trim();
+    const text = document.getElementById('announcementText').value.trim();
+
+    if (!title || !text) return;
+
+    announcements.push({title, text});
+
+    document.getElementById('announcementTitle').value = '';
+    document.getElementById('announcementText').value = '';
+
+    renderAnnouncements();
+}
+
+function renderAnnouncements() {
+    const list = document.getElementById('announcementList');
+    list.innerHTML = '';
+
+    announcements.forEach((announcement, index) => {
+        const div = document.createElement('div');
+        div.className = 'item';
+
+        const heading = document.createElement('h3');
+        heading.textContent = announcement.title;
+
+        const paragraph = document.createElement('p');
+        paragraph.textContent = announcement.text;
+
+        const remove = document.createElement('button');
+        remove.textContent = 'Delete';
+        remove.onclick = () => {
+            announcements.splice(index, 1);
+            renderAnnouncements();
+        };
+
+        div.append(heading, paragraph, remove);
+        list.appendChild(div);
+    });
+
+    document.getElementById('announcementCount').textContent =
+        announcements.length;
+}
+
+function saveSettings() {
+    const name = document.getElementById('siteName').value;
+    const description = document.getElementById('siteDescription').value;
+
+    document.querySelector('.logo').textContent = name;
+
+    document.getElementById('saveMessage').textContent =
+        'Settings updated!';
+}
+</script>
+
+</body>
+</html>
+
