@@ -247,7 +247,7 @@ async function uploadGame(){
   const title=document.getElementById("gameTitle").value.trim();
   const file=document.getElementById("gameFile").files[0];
   if(!title||!file){message("Enter a title and choose an HTML file.",true);return}
-  if(!file.name.toLowerCase().endsWith(".html")){message("Please upload an .html file.",true);return}
+  if(!file.name.toLowerCase().endsWith(".html", ".txt")){message("Please upload an .html file.",true);return}
   const safeName=file.name.toLowerCase().replace(/[^a-z0-9._-]/g,"-");
   const path=crypto.randomUUID()+"-"+safeName;
   const {error:uploadError}=await db.storage.from("zaki-games").upload(path,file,{contentType:"text/html",upsert:false});
