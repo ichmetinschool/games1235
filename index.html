@@ -161,7 +161,7 @@ hr{border:0;border-top:1px solid #38384b;margin:14px 0}
 
   <section id="adminSettings" class="panel hidden">
     <h2>Website settings</h2>
-    <p class="muted">These settings are stored in this browser.</p>
+    <p class="muted">These settings are stored in this browser. Owner code is requested for every save.</p>
     <input id="settingName" maxlength="40" placeholder="Website name">
     <textarea id="settingDescription" rows="3" placeholder="Website description"></textarea>
     <button onclick="saveSettings()">Save settings</button>
@@ -202,6 +202,26 @@ function message(text,isError=false){
 
 function clearMessage(){
   document.getElementById("message").classList.add("hidden");
+}
+
+/* OWNER ACTION CONFIRMATION
+   This is a front-end confirmation only. A code embedded in public HTML
+   can be discovered, so server-side verification is required for real security. */
+const OWNER_ACTION_CODE = "0406";
+
+function requireOwnerCode(actionName){
+  if(!isOwner){
+    message("Only the owner can "+actionName+".",true);
+    return false;
+  }
+
+  const entered=prompt("Enter owner code to "+actionName+":");
+  if(entered===null)return false;
+  if(entered!==OWNER_ACTION_CODE){
+    message("Incorrect owner code. No changes were made.",true);
+    return false;
+  }
+  return true;
 }
 
 function showPage(page){
@@ -333,7 +353,7 @@ async function loadAnnouncements(admin=false){
 }
 
 async function publishAnnouncement(){
-  if(!isOwner)return;
+  if(!requireOwnerCode("publish an announcement"))return;
 
   const title=document.getElementById("announcementTitle").value.trim();
   const content=document.getElementById("announcementContent").value.trim();
@@ -363,6 +383,7 @@ async function publishAnnouncement(){
 
 async function deleteAnnouncement(id){
   if(!isOwner||!confirm("Delete this announcement?"))return;
+  if(!requireOwnerCode("delete this announcement"))return;
 
   const {error}=await db.from("announcements").delete().eq("id",id);
 
@@ -523,10 +544,7 @@ function closeGame(){
 /* UPLOAD GAMES */
 
 async function uploadGame(){
-  if(!isOwner){
-    message("Only the owner can upload games.",true);
-    return;
-  }
+  if(!requireOwnerCode("upload a game"))return;
 
   const title=document.getElementById("gameTitle").value.trim();
   const file=document.getElementById("gameFile").files[0];
@@ -622,6 +640,7 @@ async function loadAdminGames(){
     toggle.textContent=g.published?"Hide":"Publish";
 
     toggle.onclick=async()=>{
+      if(!requireOwnerCode(g.published?"hide this game":"publish this game"))return;
       const {error}=await db.from("games")
         .update({published:!g.published})
         .eq("id",g.id);
@@ -639,6 +658,7 @@ async function loadAdminGames(){
 
     del.onclick=async()=>{
       if(!confirm("Delete "+g.title+"?"))return;
+      if(!requireOwnerCode("delete this game"))return;
 
       const {error}=await db.from("games").delete().eq("id",g.id);
 
@@ -712,7 +732,7 @@ async function loadPlayers(){
 }
 
 async function sendTroll(){
-  if(!isOwner)return;
+  if(!requireOwnerCode("send a game effect"))return;
 
   const user_id=document.getElementById("trollUserId").value.trim();
   const command=document.getElementById("trollCommand").value;
@@ -786,6 +806,7 @@ function renderSettings(){
 }
 
 function saveSettings(){
+  if(!requireOwnerCode("save website settings"))return;
   const name=document.getElementById("settingName").value.trim();
   const description=document.getElementById("settingDescription").value.trim();
 
