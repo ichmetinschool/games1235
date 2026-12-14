@@ -48,6 +48,9 @@ hr{border:0;border-top:1px solid #38384b;margin:14px 0}
   <div>
     <button class="secondary" onclick="showPage('home')">Home</button>
     <button class="secondary" onclick="showPage('games')">Games</button>
+    <button class="secondary" onclick="showPage('account')">Player Account</button>
+    <button id="playerLogoutBtn" class="hidden secondary" onclick="playerLogout()">Player Logout</button>
+    <button id="ownerDashboardBtn" class="hidden" onclick="returnToOwnerDashboard()">Owner Dashboard</button>
     <button id="ownerLoginBtn" onclick="openOwnerLogin()">Owner Login</button>
     <button id="ownerLogoutBtn" class="hidden" onclick="ownerLogout()">Logout</button>
   </div>
@@ -68,6 +71,45 @@ hr{border:0;border-top:1px solid #38384b;margin:14px 0}
     <h2>Latest Announcements</h2>
     <div id="publicAnnouncements" class="muted">Loading announcements...</div>
   </section>
+</section>
+
+<section id="accountPage" class="hidden">
+  <h1>Player Account</h1>
+  <p class="muted">Create an account with an email address, including a school email, or sign in to an existing account.</p>
+
+  <div id="accountSignedOut" class="panel">
+    <div class="tabs">
+      <button id="signupTab" class="active" onclick="setAccountMode('signup')">Sign up</button>
+      <button id="signinTab" class="secondary" onclick="setAccountMode('signin')">Log in</button>
+    </div>
+    <div id="signupFields">
+      <label>Your display name (max 10 characters)</label>
+      <input id="signupName" maxlength="10" autocomplete="nickname" placeholder="Choose a name">
+      <label>Email address</label>
+      <input id="signupEmail" type="email" autocomplete="email" placeholder="you@example.com">
+      <label>Password (at least 6 characters)</label>
+      <input id="signupPassword" type="password" autocomplete="new-password" placeholder="Create a password">
+      <button id="signupButton" onclick="playerSignUp()">Create account</button>
+    </div>
+    <div id="signinFields" class="hidden">
+      <label>Email address</label>
+      <input id="signinEmail" type="email" autocomplete="email" placeholder="you@example.com">
+      <label>Password</label>
+      <input id="signinPassword" type="password" autocomplete="current-password" placeholder="Your password">
+      <button id="signinButton" onclick="playerSignIn()">Log in</button>
+    </div>
+    <p class="muted" style="margin-top:12px">If email confirmation is enabled, check your inbox before logging in. Your password is handled by Supabase and is not visible to the website owner.</p>
+  </div>
+
+  <div id="accountSignedIn" class="panel hidden">
+    <h2>You're signed in</h2>
+    <p id="accountEmail" class="muted"></p>
+    <label>Display name (max 10 characters)</label>
+    <input id="profileName" maxlength="10" placeholder="Your display name">
+    <button onclick="savePlayerProfile()">Save name</button>
+    <button class="secondary" onclick="showPage('games')">Go to Games</button>
+    <button class="secondary" onclick="playerLogout()">Log out</button>
+  </div>
 </section>
 
 <section id="gamesPage" class="hidden">
@@ -92,7 +134,7 @@ hr{border:0;border-top:1px solid #38384b;margin:14px 0}
       allowfullscreen>
     </iframe>
 
-    <p class="muted">Game progress saving will be connected when player code accounts are added.</p>
+    <p class="muted">Cloud saves sync to your player account for games that use the Ichmet save keys (ichmet_save_...).</p>
   </section>
 </section>
 
@@ -182,11 +224,18 @@ const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
 // This must match the bucket created in your Supabase project.
 const GAME_BUCKET = "zaki-games";
+// Private bucket for player-specific progress. Create it using the SQL below.
+const SAVE_BUCKET = "player-saves";
 
 let currentGameUrl = null;
+let currentSavePath = null;
+let saveInterval = null;
+let saveBusy = false;
 let activityChannel = null;
 let commandChannel = null;
 let isOwner = false;
+let currentUser = null;
+let accountMode = "signup";
 
 let localSettings = JSON.parse(
   localStorage.getItem("ichmet_settings") ||
@@ -225,16 +274,43 @@ function requireOwnerCode(actionName){
 }
 
 function showPage(page){
-  ["homePage","gamesPage","adminPage"].forEach(id=>{
+  if(page==="admin"&&!isOwner){
+    message("Please sign in with the owner account first.",true);
+    return;
+  }
+  if(page==="games"&&!currentUser&&!isOwner){
+    message("Please create a player account or log in to play games.",true);
+    page="account";
+  }
+
+  ["homePage","gamesPage","adminPage","accountPage"].forEach(id=>{
     document.getElementById(id).classList.add("hidden");
   });
 
-  const id=page==="home"?"homePage":page==="games"?"gamesPage":"adminPage";
+  const id=page==="home"?"homePage":page==="games"?"gamesPage":page==="account"?"accountPage":"adminPage";
   document.getElementById(id).classList.remove("hidden");
 
   clearMessage();
 
   if(page==="games")loadGames();
+  if(page==="account")renderAccount();
+}
+
+// Keeps the existing owner session alive while moving between public pages
+// and the dashboard. No logout or second login is needed.
+function returnToOwnerDashboard(){
+  if(!isOwner){
+    message("Owner login is required.",true);
+    return;
+  }
+  showPage("admin");
+  loadDashboard();
+}
+
+function setOwnerNavigation(enabled){
+  document.getElementById("ownerDashboardBtn").classList.toggle("hidden",!enabled);
+  document.getElementById("ownerLoginBtn").classList.toggle("hidden",enabled);
+  document.getElementById("ownerLogoutBtn").classList.toggle("hidden",!enabled);
 }
 
 function adminTab(id,button){
@@ -280,9 +356,10 @@ async function openOwnerLogin(){
   }
 
   isOwner=true;
+  currentUser=(await db.auth.getUser()).data.user;
 
-  document.getElementById("ownerLoginBtn").classList.add("hidden");
-  document.getElementById("ownerLogoutBtn").classList.remove("hidden");
+  setOwnerNavigation(true);
+  renderAccount();
 
   showPage("admin");
   await loadDashboard();
@@ -296,13 +373,141 @@ async function ownerLogout(){
   if(commandChannel)await db.removeChannel(commandChannel);
 
   isOwner=false;
+  currentUser=null;
   await db.auth.signOut();
 
-  document.getElementById("ownerLoginBtn").classList.remove("hidden");
-  document.getElementById("ownerLogoutBtn").classList.add("hidden");
+  setOwnerNavigation(false);
+  renderAccount();
 
   showPage("home");
   message("Logged out.");
+}
+
+/* PLAYER ACCOUNTS */
+
+function setAccountMode(mode){
+  accountMode=mode;
+  document.getElementById("signupFields").classList.toggle("hidden",mode!=="signup");
+  document.getElementById("signinFields").classList.toggle("hidden",mode!=="signin");
+  document.getElementById("signupTab").classList.toggle("active",mode==="signup");
+  document.getElementById("signinTab").classList.toggle("active",mode==="signin");
+  document.getElementById("signupTab").classList.toggle("secondary",mode!=="signup");
+  document.getElementById("signinTab").classList.toggle("secondary",mode!=="signin");
+}
+
+function renderAccount(){
+  const signedIn=!!currentUser;
+  document.getElementById("accountSignedOut").classList.toggle("hidden",signedIn);
+  document.getElementById("accountSignedIn").classList.toggle("hidden",!signedIn);
+  document.getElementById("playerLogoutBtn").classList.toggle("hidden",!signedIn||isOwner);
+  if(signedIn){
+    document.getElementById("accountEmail").textContent=currentUser.email||"Signed-in account";
+    loadPlayerProfile();
+  }
+}
+
+async function ensurePlayerProfile(displayName){
+  if(!currentUser)return;
+  const {data,error}=await db.from("profiles").upsert({
+    id:currentUser.id,
+    display_name:displayName||null
+  },{onConflict:"id"}).select("id,display_name").single();
+  if(error)throw error;
+  return data;
+}
+
+async function loadPlayerProfile(){
+  if(!currentUser)return;
+  const {data,error}=await db.from("profiles")
+    .select("display_name")
+    .eq("id",currentUser.id)
+    .maybeSingle();
+  if(error){message("Could not load your profile: "+error.message,true);return;}
+  document.getElementById("profileName").value=data?.display_name||"";
+}
+
+async function playerSignUp(){
+  const name=document.getElementById("signupName").value.trim();
+  const email=document.getElementById("signupEmail").value.trim();
+  const password=document.getElementById("signupPassword").value;
+  if(!name||name.length>10){message("Choose a display name from 1 to 10 characters.",true);return;}
+  if(!email||!password){message("Enter your email and a password.",true);return;}
+  if(password.length<6){message("Your password must be at least 6 characters.",true);return;}
+
+  const button=document.getElementById("signupButton");
+  button.disabled=true;
+  const {data,error}=await db.auth.signUp({
+    email,
+    password,
+    options:{data:{display_name:name}}
+  });
+  button.disabled=false;
+  if(error){message("Sign-up failed: "+error.message,true);return;}
+
+  if(data.session){
+    currentUser=data.user;
+    try{await ensurePlayerProfile(name);}catch(profileError){message("Account created, but profile setup failed: "+profileError.message,true);return;}
+    await refreshSignedInState();
+    showPage("account");
+    message("Account created successfully. You are now signed in.");
+  }else{
+    message("Account created. Check your email for a confirmation link, then return here and log in.");
+    setAccountMode("signin");
+    document.getElementById("signinEmail").value=email;
+  }
+}
+
+async function playerSignIn(){
+  const email=document.getElementById("signinEmail").value.trim();
+  const password=document.getElementById("signinPassword").value;
+  if(!email||!password){message("Enter your email and password.",true);return;}
+  const button=document.getElementById("signinButton");
+  button.disabled=true;
+  const {data,error}=await db.auth.signInWithPassword({email,password});
+  button.disabled=false;
+  if(error){message("Login failed: "+error.message,true);return;}
+  currentUser=data.user;
+  await refreshSignedInState();
+  showPage("account");
+  message("Welcome back!");
+}
+
+async function savePlayerProfile(){
+  if(!currentUser){message("Please log in first.",true);return;}
+  const name=document.getElementById("profileName").value.trim();
+  if(!name||name.length>10){message("Your display name must be 1 to 10 characters.",true);return;}
+  try{
+    await ensurePlayerProfile(name);
+    message("Display name saved.");
+  }catch(error){message("Could not save your name: "+error.message,true);}
+}
+
+async function refreshSignedInState(){
+  const {data:{user}}=await db.auth.getUser();
+  currentUser=user||null;
+  if(currentUser){
+    const {data:isOwnerResult}=await db.rpc("is_owner");
+    isOwner=isOwnerResult===true;
+  }else{
+    isOwner=false;
+  }
+  setOwnerNavigation(isOwner);
+  renderAccount();
+}
+
+async function playerLogout(){
+  await saveGameProgress();
+  if(saveInterval){clearInterval(saveInterval);saveInterval=null;}
+  if(activityChannel)await db.removeChannel(activityChannel);
+  if(commandChannel)await db.removeChannel(commandChannel);
+  const {error}=await db.auth.signOut();
+  if(error){message("Logout failed: "+error.message,true);return;}
+  currentUser=null;
+  isOwner=false;
+  setOwnerNavigation(false);
+  renderAccount();
+  showPage("home");
+  message("You have logged out.");
 }
 
 /* ANNOUNCEMENTS */
@@ -435,6 +640,13 @@ async function loadGames(){
 /* PLAY GAMES */
 
 async function playGame(game){
+  if(!currentUser&&!isOwner){
+    message("Please log in before playing.",true);
+    showPage("account");
+    return;
+  }
+  await saveGameProgress();
+  if(saveInterval){clearInterval(saveInterval);saveInterval=null;}
   const frame=document.getElementById("gameFrame");
   const player=document.getElementById("gamePlayer");
   const loading=document.getElementById("gameLoading");
@@ -475,11 +687,25 @@ async function playGame(game){
     const baseTag='<base href="'+publicUrl.replace(/[^/]*$/,"")+'">';
 
     let gameHTML=html;
+    currentSavePath=currentUser ? currentUser.id+"/"+String(game.id)+".json" : null;
+    let savedState={};
+    if(currentSavePath){
+      const {data:saveFile,error:saveError}=await db.storage.from(SAVE_BUCKET).download(currentSavePath);
+      if(saveFile){
+        try{savedState=JSON.parse(await saveFile.text())||{};}catch(parseError){console.warn("Could not parse this player's save.",parseError);}
+      }else if(saveError && !/not found|object not found|404/i.test(saveError.message||"")){
+        console.warn("Could not load cloud save:",saveError.message);
+      }
+    }
 
+    // Restore only this game's namespaced keys before its own scripts run.
+    const safeState=JSON.stringify(savedState).replace(/</g,"\\u003c");
+    const restoreScript='<script>(function(){const saved='+safeState+';try{Object.keys(saved).forEach(function(k){if(k.indexOf("ichmet_save_")===0)localStorage.setItem(k,String(saved[k]));});}catch(e){console.warn("Save restore unavailable",e);}})();<\/script>';
+    const injected=baseTag+restoreScript;
     if(/<head[^>]*>/i.test(gameHTML)){
-      gameHTML=gameHTML.replace(/<head[^>]*>/i,match=>match+baseTag);
+      gameHTML=gameHTML.replace(/<head[^>]*>/i,match=>match+injected);
     }else{
-      gameHTML='<!DOCTYPE html><html><head>'+baseTag+'</head><body>'+gameHTML+'</body></html>';
+      gameHTML='<!DOCTYPE html><html><head>'+injected+'</head><body>'+gameHTML+'</body></html>';
     }
 
     // Convert the contents into a real HTML document.
@@ -489,6 +715,10 @@ async function playGame(game){
     frame.onload=()=>{
       loading.classList.add("hidden");
       frame.classList.remove("hidden");
+      if(currentUser && currentSavePath){
+        if(saveInterval)clearInterval(saveInterval);
+        saveInterval=setInterval(saveGameProgress,5000);
+      }
     };
 
     frame.src=currentGameUrl;
@@ -499,6 +729,33 @@ async function playGame(game){
     loading.textContent="Could not load game: "+error.message;
     message("Game loading failed: "+error.message,true);
   }
+}
+
+/* PLAYER CLOUD SAVES
+   Games should store their progress in localStorage keys beginning with
+   "ichmet_save_". The website syncs those keys to the signed-in player's
+   private Supabase Storage folder. */
+async function saveGameProgress(){
+  if(saveBusy || !currentUser || !currentSavePath)return;
+  const frame=document.getElementById("gameFrame");
+  try{
+    const storage=frame.contentWindow.localStorage;
+    const snapshot={};
+    for(let i=0;i<storage.length;i++){
+      const key=storage.key(i);
+      if(key && key.startsWith("ichmet_save_"))snapshot[key]=storage.getItem(key);
+    }
+    if(!Object.keys(snapshot).length)return;
+    saveBusy=true;
+    const blob=new Blob([JSON.stringify(snapshot)],{type:"application/json"});
+    const {error}=await db.storage.from(SAVE_BUCKET).upload(currentSavePath,blob,{
+      contentType:"application/json",upsert:true
+    });
+    if(error)console.warn("Cloud save failed:",error.message);
+  }catch(error){
+    // Some games/browser contexts may not expose same-origin storage.
+    console.warn("Could not read game save data:",error.message);
+  }finally{saveBusy=false;}
 }
 
 /* FULLSCREEN */
@@ -527,6 +784,9 @@ async function fullscreenGame(){
 }
 
 function closeGame(){
+  saveGameProgress();
+  if(saveInterval){clearInterval(saveInterval);saveInterval=null;}
+  currentSavePath=null;
   const frame=document.getElementById("gameFrame");
 
   frame.src="about:blank";
@@ -652,6 +912,11 @@ async function loadAdminGames(){
       }
     };
 
+    const replace=document.createElement("button");
+    replace.className="secondary";
+    replace.textContent="Replace file";
+    replace.onclick=()=>replaceGameFile(g);
+
     const del=document.createElement("button");
     del.className="danger";
     del.textContent="Delete";
@@ -680,9 +945,49 @@ async function loadAdminGames(){
       await loadDashboard();
     };
 
-    row.append(name,state,toggle,del);
+    row.append(name,state,toggle,replace,del);
     list.append(row);
   });
+}
+
+async function replaceGameFile(game){
+  if(!requireOwnerCode("replace the file for "+game.title))return;
+
+  const picker=document.createElement("input");
+  picker.type="file";
+  picker.accept=".html,.txt,text/html,text/plain";
+  picker.onchange=async()=>{
+    const file=picker.files&&picker.files[0];
+    if(!file)return;
+    if(!/\.(html|txt)$/i.test(file.name)){
+      message("Please choose an .html or .txt file.",true);
+      return;
+    }
+
+    const safeName=file.name.toLowerCase().replace(/[^a-z0-9._-]/g,"-");
+    const newPath=crypto.randomUUID()+"-"+safeName;
+    const htmlFile=new File([file],file.name,{type:"text/html"});
+
+    message("Uploading replacement for "+game.title+"...");
+    const {error:uploadError}=await db.storage.from(GAME_BUCKET).upload(newPath,htmlFile,{
+      contentType:"text/html",upsert:false
+    });
+    if(uploadError){message("Replacement upload failed: "+uploadError.message,true);return;}
+
+    const {error:updateError}=await db.from("games").update({file_path:newPath}).eq("id",game.id);
+    if(updateError){
+      await db.storage.from(GAME_BUCKET).remove([newPath]);
+      message("Could not update the game record: "+updateError.message,true);
+      return;
+    }
+
+    const {error:removeError}=await db.storage.from(GAME_BUCKET).remove([game.file_path]);
+    await loadAdminGames();
+    await loadGames();
+    if(removeError)message("Game replaced, but the old file could not be removed: "+removeError.message,true);
+    else message(game.title+" was replaced successfully.");
+  };
+  picker.click();
 }
 
 /* PLAYERS */
@@ -835,19 +1140,20 @@ async function start(){
   const {data:{session}}=await db.auth.getSession();
 
   if(session){
+    currentUser=session.user;
     const {data:isOwnerResult}=await db.rpc("is_owner");
-
-    if(isOwnerResult===true){
-      isOwner=true;
-
-      document.getElementById("ownerLoginBtn").classList.add("hidden");
-      document.getElementById("ownerLogoutBtn").classList.remove("hidden");
-
+    isOwner=isOwnerResult===true;
+    setOwnerNavigation(isOwner);
+    renderAccount();
+    if(isOwner){
       showPage("admin");
       await loadDashboard();
       subscribeRealtime();
     }
+  }else{
+    renderAccount();
   }
+
 }
 
 start();
