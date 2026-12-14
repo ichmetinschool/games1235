@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ZAKI-BAJS</title>
+<title>ichmet games</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:Arial,sans-serif}
@@ -34,7 +34,7 @@ hr{border:0;border-top:1px solid #38384b;margin:14px 0}
 </head>
 <body>
 <header>
-  <div class="logo" id="brand">ZAKI-BAJS</div>
+  <div class="logo" id="brand">ichmet games</div>
   <div>
     <button class="secondary" onclick="showPage('home')">Home</button>
     <button class="secondary" onclick="showPage('games')">Games</button>
@@ -46,7 +46,7 @@ hr{border:0;border-top:1px solid #38384b;margin:14px 0}
 <main class="container">
   <section id="homePage">
     <div class="hero">
-      <h1 id="publicTitle">ZAKI-BAJS</h1>
+      <h1 id="publicTitle">ichmet games</h1>
       <p id="publicDescription">Welcome to the official website!</p>
       <div style="margin-top:18px"><button onclick="showPage('games')">Play Games</button></div>
     </div>
@@ -85,7 +85,7 @@ hr{border:0;border-top:1px solid #38384b;margin:14px 0}
 
     <section id="adminGames" class="panel">
       <h2>Upload a game</h2>
-      <p class="muted">Upload a single HTML game file. It will be stored in the public zaki-games bucket.</p>
+      <p class="muted">Upload a single HTML game file. It will be stored in the public ichmet-games bucket.</p>
       <label>Game title</label><input id="gameTitle" maxlength="40" placeholder="e.g. Space Waves">
       <label>HTML file</label><input id="gameFile" type="file" accept=".html,.txt,text/html">
       <button onclick="uploadGame()">Upload game</button>
@@ -125,7 +125,7 @@ hr{border:0;border-top:1px solid #38384b;margin:14px 0}
 
   <div id="message" class="status hidden" role="status"></div>
 </main>
-<footer>ZAKI-BAJS © 2026</footer>
+<footer>ichmet games © 2026</footer>
 
 <script>
 const SUPABASE_URL = "https://vwvlmffsyqiumxxgulgf.supabase.co";
@@ -136,7 +136,7 @@ const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 let currentGameUrl = null;
 let activityChannel = null;
 let commandChannel = null;
-let localSettings = JSON.parse(localStorage.getItem("zaki_settings") || '{"name":"ZAKI-BAJS","description":"Welcome to the official website!"}');
+let localSettings = JSON.parse(localStorage.getItem("ichmet_settings") || '{"name":"ichmet games","description":"välkommen!"}');
 
 function message(text, isError=false){
   const el=document.getElementById("message");
@@ -235,7 +235,7 @@ async function loadGames(){
   });
 }
 function playGame(game){
-  const url=game.file_path.startsWith("http")?game.file_path:db.storage.from("zaki-games").getPublicUrl(game.file_path).data.publicUrl;
+  const url=game.file_path.startsWith("http")?game.file_path:db.storage.from("ichmet games").getPublicUrl(game.file_path).data.publicUrl;
   currentGameUrl=url;
   document.getElementById("playingTitle").textContent=game.title;
   document.getElementById("gameFrame").src=url;
@@ -250,7 +250,7 @@ async function uploadGame(){
   if(!file.name.toLowerCase().endsWith(".html", ".txt")){message("Please upload an .html file.",true);return}
   const safeName=file.name.toLowerCase().replace(/[^a-z0-9._-]/g,"-");
   const path=crypto.randomUUID()+"-"+safeName;
-  const {error:uploadError}=await db.storage.from("zaki-games").upload(path,file,{contentType:"text/html",upsert:false});
+  const {error:uploadError}=await db.storage.from("ichmet games").upload(path,file,{contentType:"text/html",upsert:false});
   if(uploadError){message("Upload failed: "+uploadError.message,true);return}
   const {error:rowError}=await db.from("games").insert({title,file_path:path,published:true});
   if(rowError){message("File uploaded, but game record failed: "+rowError.message,true);return}
@@ -322,7 +322,7 @@ function saveSettings(){
   const name=document.getElementById("settingName").value.trim();
   const description=document.getElementById("settingDescription").value.trim();
   if(!name){message("Enter a website name.",true);return}
-  localSettings={name,description};localStorage.setItem("zaki_settings",JSON.stringify(localSettings));renderSettings();
+  localSettings={name,description};localStorage.setItem("ichmet_settings",JSON.stringify(localSettings));renderSettings();
   document.getElementById("settingsMessage").textContent="Saved in this browser. Shared settings will be added next.";
 }
 async function start(){
